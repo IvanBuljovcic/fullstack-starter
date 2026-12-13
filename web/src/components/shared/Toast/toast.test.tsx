@@ -333,7 +333,9 @@ describe("Toast System", () => {
 			});
 
 			const toastRegionAfterDismiss = getToastRegion();
-			expect(toastRegionAfterDismiss ? within(toastRegionAfterDismiss).queryByText("Test") : null).not.toBeInTheDocument();
+			expect(
+				toastRegionAfterDismiss ? within(toastRegionAfterDismiss).queryByText("Test") : null
+			).not.toBeInTheDocument();
 
 			vi.useRealTimers();
 		});
