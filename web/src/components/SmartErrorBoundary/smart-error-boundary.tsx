@@ -20,7 +20,7 @@ type CustomErrorFallbackProps = FallbackProps & {
 	enableNavigation: boolean;
 };
 
-type ErrorHandler = (error: Error, errorInfo: ErrorInfo, context: ErrorContext) => void;
+type ErrorHandler = (error: unknown, errorInfo: ErrorInfo, context: ErrorContext) => void;
 
 type RetryHandler = () => void | Promise<void>;
 
@@ -52,6 +52,7 @@ const DefaultErrorFallback: React.FC<DefaultErrorFallbackProps> = ({
 }) => {
 	const router = useRouter();
 	const canRetry = retryCount < maxRetries;
+	const normalizedError = error instanceof Error ? error : new Error(String(error));
 
 	return (
 		<div className={styles.errorBoundary}>
@@ -68,11 +69,11 @@ const DefaultErrorFallback: React.FC<DefaultErrorFallbackProps> = ({
 				<div className={styles.errorDetails}>
 					<h3 className={styles.errorTitle}>Something went wrong in {context}</h3>
 					<div className={styles.errorMessage}>
-						<p>{error.message}</p>
+						<p>{normalizedError.message}</p>
 						{process.env.NODE_ENV === "development" && (
 							<details className={styles.errorDetailsToggle}>
 								<summary className={styles.errorDetailsSummary}>Error details</summary>
-								<pre className={styles.errorStack}>{error.stack}</pre>
+								<pre className={styles.errorStack}>{normalizedError.stack}</pre>
 							</details>
 						)}
 					</div>
@@ -141,7 +142,7 @@ const SmartErrorBoundary: React.FC<SmartErrorBoundaryProps> = ({
 }) => {
 	const [retryCount, setRetryCount] = useState<number>(0);
 
-	const handleError = (error: Error, errorInfo: ErrorInfo): void => {
+	const handleError = (error: unknown, errorInfo: ErrorInfo): void => {
 		const errorContext: ErrorContext = {
 			context,
 			retryCount,

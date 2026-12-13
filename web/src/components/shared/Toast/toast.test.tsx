@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AnnouncementProvider } from "@/providers/AnnouncementProvider";
@@ -220,7 +220,7 @@ describe("Toast System", () => {
 		});
 
 		it("should have correct role for non-error toast", () => {
-			render(
+			const { container } = render(
 				<TestWrapper>
 					<button onClick={() => toast.success("Success message")} type="button">
 						Show Toast
@@ -233,7 +233,9 @@ describe("Toast System", () => {
 				button.click();
 			});
 
-			const successToast = screen.getByRole("status");
+			// Scoped to the toast container, since AnnouncementProvider's sr-only <output> also has an implicit role of "status"
+			const toastRegion = container.querySelector('[aria-live="polite"]:not(.sr-only)') as HTMLElement;
+			const successToast = within(toastRegion).getByRole("status");
 			expect(successToast).toBeInTheDocument();
 		});
 	});
@@ -301,7 +303,7 @@ describe("Toast System", () => {
 		it("should auto-dismiss toast after duration", async () => {
 			vi.useFakeTimers();
 
-			render(
+			const { container } = render(
 				<TestWrapper>
 					<button
 						onClick={() =>
@@ -321,15 +323,17 @@ describe("Toast System", () => {
 				button.click();
 			});
 
-			expect(screen.getByText("Test")).toBeInTheDocument();
+			// Scoped to exclude AnnouncementProvider's sr-only <output>, which also mirrors the
+			// dismissed toast's text for screen readers after the toast itself unmounts
+			const getToastRegion = () => container.querySelector('[aria-live="polite"]:not(.sr-only)') as HTMLElement | null;
+			expect(within(getToastRegion() as HTMLElement).getByText("Test")).toBeInTheDocument();
 
 			act(() => {
 				vi.advanceTimersByTime(2000);
 			});
 
-			await waitFor(() => {
-				expect(screen.queryByText("Test")).not.toBeInTheDocument();
-			});
+			const toastRegionAfterDismiss = getToastRegion();
+			expect(toastRegionAfterDismiss ? within(toastRegionAfterDismiss).queryByText("Test") : null).not.toBeInTheDocument();
 
 			vi.useRealTimers();
 		});
@@ -367,7 +371,7 @@ describe("Toast System", () => {
 		});
 
 		it("should respect maxToasts limit", () => {
-			render(
+			const { container } = render(
 				<TestWrapper>
 					<button
 						onClick={() => {
@@ -388,8 +392,10 @@ describe("Toast System", () => {
 				button.click();
 			});
 
-			// Only 3 should be visible
-			const toasts = screen.getAllByRole("status");
+			// Only 3 should be visible. Scoped to the toast container, since AnnouncementProvider's
+			// sr-only <output> also has an implicit role of "status"
+			const toastRegion = container.querySelector('[aria-live="polite"]:not(.sr-only)') as HTMLElement;
+			const toasts = within(toastRegion).getAllByRole("status");
 			expect(toasts).toHaveLength(3);
 		});
 	});
@@ -402,13 +408,14 @@ describe("Toast System", () => {
 		it("should not render container when no toasts", () => {
 			const { container } = render(<TestWrapper>{null}</TestWrapper>);
 
-			// Container should not exist when there are no toasts
-			const toastContainer = container.querySelector('[aria-live="polite"]');
+			// Container should not exist when there are no toasts. Excludes AnnouncementProvider's
+			// sr-only <output>, which also has aria-live="polite" but is unrelated to the toast container
+			const toastContainer = container.querySelector('[aria-live="polite"]:not(.sr-only)');
 			expect(toastContainer).not.toBeInTheDocument();
 		});
 
 		it("should render container with toasts", () => {
-			render(
+			const { container } = render(
 				<TestWrapper>
 					<button onClick={() => toast.success("Test")} type="button">
 						Show Toast
@@ -421,7 +428,9 @@ describe("Toast System", () => {
 				button.click();
 			});
 
-			const toastContainer = screen.getByRole("status").parentElement;
+			// Scoped to exclude AnnouncementProvider's sr-only <output>, which also has an implicit role of "status"
+			const toastRegion = container.querySelector('[aria-live="polite"]:not(.sr-only)') as HTMLElement;
+			const toastContainer = within(toastRegion).getByRole("status").parentElement;
 			expect(toastContainer).toHaveAttribute("aria-live", "polite");
 		});
 	});
@@ -432,7 +441,7 @@ describe("Toast System", () => {
 		});
 
 		it("should handle empty title gracefully", () => {
-			render(
+			const { container } = render(
 				<TestWrapper>
 					<button onClick={() => toast.success("")} type="button">
 						Show Toast
@@ -445,7 +454,9 @@ describe("Toast System", () => {
 				button.click();
 			});
 
-			const toastElement = screen.getByRole("status");
+			// Scoped to exclude AnnouncementProvider's sr-only <output>, which also has an implicit role of "status"
+			const toastRegion = container.querySelector('[aria-live="polite"]:not(.sr-only)') as HTMLElement;
+			const toastElement = within(toastRegion).getByRole("status");
 			expect(toastElement).toBeInTheDocument();
 		});
 

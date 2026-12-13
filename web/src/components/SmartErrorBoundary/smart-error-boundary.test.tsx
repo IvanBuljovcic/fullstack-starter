@@ -329,7 +329,7 @@ describe("SmartErrorBoundary", () => {
 				<div>
 					<h2>Custom Error UI</h2>
 					<p>Error in {context}</p>
-					<p>{error.message}</p>
+					<p>{error instanceof Error ? error.message : String(error)}</p>
 				</div>
 			);
 
